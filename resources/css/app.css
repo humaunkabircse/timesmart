@@ -1,0 +1,152 @@
+/* Self-hosted Hind Siliguri (bundled via Vite) */
+/* @import '@fontsource/hind-siliguri/300.css';
+@import '@fontsource/hind-siliguri/400.css';
+@import '@fontsource/hind-siliguri/500.css';
+@import '@fontsource/hind-siliguri/600.css';
+@import '@fontsource/hind-siliguri/700.css'; */
+
+@import '@fontsource/anek-bangla/300.css';
+@import '@fontsource/anek-bangla/400.css';
+@import '@fontsource/anek-bangla/500.css';
+@import '@fontsource/anek-bangla/600.css';
+@import '@fontsource/anek-bangla/700.css';
+
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* :root {
+    --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+  } */
+
+  :root {
+    --font-sans: 'Anek Bangla', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+  }
+  
+  body {
+    @apply text-gray-900 bg-white antialiased;
+  }
+  
+  /* Global heading styles with attractive font */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+  }
+  
+  h1 {
+    @apply text-4xl md:text-5xl lg:text-6xl;
+  }
+  
+  h2 {
+    @apply text-3xl md:text-4xl lg:text-5xl;
+  }
+  
+  h3 {
+    @apply text-2xl md:text-3xl lg:text-4xl;
+  }
+  
+  h4 {
+    @apply text-xl md:text-2xl lg:text-3xl;
+  }
+  
+  h5 {
+    @apply text-lg md:text-xl lg:text-2xl;
+  }
+  
+  h6 {
+    @apply text-base md:text-lg lg:text-xl;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors duration-200;
+  }
+  
+  .btn-primary {
+    @apply btn bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500;
+  }
+  
+  .btn-secondary {
+    @apply btn bg-secondary-500 text-white hover:bg-secondary-600 focus:ring-secondary-500;
+  }
+  
+  .btn-outline {
+    @apply btn border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-primary-500;
+  }
+  
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  
+  .section-padding {
+    @apply py-16 lg:py-24;
+  }
+  
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent;
+  }
+}
+
+@layer utilities {
+  .font-sans,
+  .font-heading {
+    font-family: var(--font-sans);
+  }
+
+  .delay-300 {
+    transition-delay: 300ms;
+  }
+  
+  .delay-500 {
+    transition-delay: 500ms;
+  }
+  
+  .delay-700 {
+    transition-delay: 700ms;
+  }
+  
+  /* Hero slider animation utilities */
+  .animate-slide-up {
+    animation: slideUp 0.8s ease-out forwards;
+  }
+  
+  .animate-slide-up-delay-300 {
+    animation: slideUp 0.8s ease-out 0.3s forwards;
+    opacity: 0;
+  }
+  
+  .animate-slide-up-delay-500 {
+    animation: slideUp 0.8s ease-out 0.5s forwards;
+    opacity: 0;
+  }
+  
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(32px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
