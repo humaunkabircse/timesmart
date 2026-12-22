@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Tracking Handoff — GTM, GA4 &amp; Meta</title>
+    <style>
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111; line-height: 1.45; }
+        h1 { font-size: 20px; margin: 0 0 8px; }
+        h2 { font-size: 14px; margin: 22px 0 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+        h3 { font-size: 12px; margin: 14px 0 6px; }
+        p, li { margin: 0 0 6px; }
+        .meta { color: #444; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; }
+        th, td { border: 1px solid #ccc; padding: 5px 6px; text-align: left; vertical-align: top; }
+        th { background: #f3f3f3; }
+        code { font-family: DejaVu Sans Mono, monospace; font-size: 10px; }
+        ul { margin: 0 0 10px; padding-left: 18px; }
+        .note { background: #f7f7f7; border: 1px solid #ddd; padding: 8px 10px; margin: 10px 0; }
+        .page-break { page-break-before: always; }
+    </style>
+</head>
+<body>
+    <h1>Tracking Handoff — GTM, GA4 &amp; Meta</h1>
+    <p class="meta">
+        Internal guide for digital marketers configuring GA4, Meta Pixel, and Conversion API.<br>
+        Currency: <strong>BDT</strong> &nbsp;|&nbsp; Goal: attribute ads to real orders (not clicks alone)
+    </p>
+
+    <h2>1. Where IDs are configured (site admin)</h2>
+    <p><strong>Admin → SEO → Analytics / Tag Manager</strong></p>
+    <table>
+        <tr><th>Field</th><th>Purpose</th></tr>
+        <tr><td>Google Tag Manager Container ID</td><td>e.g. GTM-PZCTGC53 — loads GTM on public storefront</td></tr>
+        <tr><td>Meta Pixel ID</td><td>Loads direct browser Pixel from the site</td></tr>
+        <tr><td>Meta Conversion API Access Token</td><td>Server-side Purchase (encrypted at rest)</td></tr>
+        <tr><td>Meta CAPI Test Event Code</td><td>Optional — Events Manager → Test events</td></tr>
+    </table>
+
+    <h3>Important rules</h3>
+    <ul>
+        <li>Empty field = that script/API is disabled.</li>
+        <li>If you fire Meta Pixel only from GTM, leave Meta Pixel ID empty on the site to avoid double Purchase.</li>
+        <li>Prefer one Meta Purchase path: (A) site Pixel + site CAPI with shared eventID, or (B) Meta tags only inside GTM.</li>
+        <li>GTM/Pixel are not loaded on the admin panel.</li>
+    </ul>
+
+    <h3>Where GTM loads</h3>
+    <ul>
+        <li>All Inertia storefront pages</li>
+        <li>Payment success / fail / cancel pages</li>
+        <li>Standalone public Blade pages: login, register, forgot-password, 404, free-resource PDF viewer</li>
+        <li>Not loaded on: admin panel, PDF/courier exports, emails, invoice iframe</li>
+    </ul>
+
+    <h2>2. How to inspect events (QA)</h2>
+    <ol>
+        <li>DevTools Console: type <code>dataLayer</code></li>
+        <li>Or use GTM Preview / Tag Assistant</li>
+        <li>Console logging of every push: <code>localStorage.setItem('tracking_debug', '1')</code> then reload</li>
+        <li>Meta: Pixel Helper + Events Manager Test events</li>
+    </ol>
+    <p><strong>Suggested path:</strong> Home → listing → product detail → select variant → Purchase Now → checkout → COD or SSL → success → refresh success once.</p>
+    <p>Expect <strong>one</strong> <code>purchase</code> only (refresh must not create a second sale).</p>
+
+    <h2>3. dataLayer event dictionary</h2>
+    <p>Configure GTM tags to listen to these Custom Event names.</p>
+
+    <h3>Navigation</h3>
+    <table>
+        <tr><th>Event</th><th>When</th><th>Notes</th></tr>
+        <tr><td>(GTM page view)</td><td>First full page load</td><td>Use GTM All Pages / Configuration tag</td></tr>
+        <tr><td><code>page_view_initial</code></td><td>First full page load (every public page)</td><td><code>page_path</code>, <code>page_title</code>. Distinct name so it never double counts with the built-in page view</td></tr>
+        <tr><td><code>page_view</code></td><td>Inertia SPA route changes (including repeat visits to the same URL)</td><td><code>page_path</code>, <code>page_title</code></td></tr>
+    </table>
+
+    <h3>Browse / consider</h3>
+    <table>
+        <tr><th>Event</th><th>When</th></tr>
+        <tr><td><code>view_item_list</code></td><td>Handnotes / Courses / Video Lectures / Services listing pages</td></tr>
+        <tr><td><code>select_item</code></td><td>Click product from list, or select book/version/subject on detail</td></tr>
+        <tr><td><code>view_item</code></td><td>Open product or service detail</td></tr>
+    </table>
+
+    <h3>Cart</h3>
+    <table>
+        <tr><th>Event</th><th>When</th></tr>
+        <tr><td><code>add_to_cart</code></td><td>Add to cart succeeds</td></tr>
+        <tr><td><code>remove_from_cart</code></td><td>Item removed from cart</td></tr>
+        <tr><td><code>view_cart</code></td><td>Cart page loaded with items</td></tr>
+    </table>
+
+    <h3>Checkout</h3>
+    <table>
+        <tr><th>Event</th><th>When</th></tr>
+        <tr><td><code>begin_checkout</code></td><td>Purchase Now / Enroll Now / checkout with items / service payment start</td></tr>
+        <tr><td><code>add_shipping_info</code></td><td>Shipping thana selected and charges loaded (also guaranteed once before the order is submitted)</td></tr>
+        <tr><td><code>add_payment_info</code></td><td>Payment method selected (cod / sslcommerz); a defaulted method is also reported once before the order is submitted</td></tr>
+    </table>
+
+    <h3>Purchase (critical)</h3>
+    <table>
+        <tr><th>Event</th><th>When</th></tr>
+        <tr><td><code>purchase</code></td><td>Order confirmed — COD, free, or SSLCommerz/split after payment completed</td></tr>
+        <tr><td><code>purchase_meta</code></td><td>Companion push with extra non-ecommerce params</td></tr>
+    </table>
+    <p><strong>Do not</strong> treat pending/failed/cancelled SSL as purchase.</p>
+
+    <div class="page-break"></div>
+
+    <h2>4. Ecommerce object shape</h2>
+    <p>Before each ecommerce event the site clears previous state:</p>
+    <div class="note">
+        <code>dataLayer.push({ ecommerce: null });</code><br>
+        <code>dataLayer.push({ event: 'purchase', ecommerce: { ... } });</code>
+    </div>
+
+    <h3>Common fields</h3>
+    <table>
+        <tr><th>Field</th><th>Description</th></tr>
+        <tr><td><code>ecommerce.currency</code></td><td>Always BDT</td></tr>
+        <tr><td><code>ecommerce.value</code></td><td>Order or line value</td></tr>
+        <tr><td><code>ecommerce.items[]</code></td><td>Line items</td></tr>
+    </table>
+
+    <h3>Item fields</h3>
+    <table>
+        <tr><th>Field</th><th>Description</th></tr>
+        <tr><td><code>item_id</code></td><td>Stable product/variant ID</td></tr>
+        <tr><td><code>item_name</code></td><td>Product title</td></tr>
+        <tr><td><code>item_category</code></td><td>e.g. handnote-book, course, video-lecture-version, service</td></tr>
+        <tr><td><code>item_variant</code></td><td>Book type/version/subject when available</td></tr>
+        <tr><td><code>price</code></td><td>Unit price</td></tr>
+        <tr><td><code>quantity</code></td><td>Quantity</td></tr>
+    </table>
+
+    <h3>Purchase-only fields</h3>
+    <table>
+        <tr><th>Field</th><th>Description</th></tr>
+        <tr><td><code>ecommerce.transaction_id</code></td><td>Invoice/order ID — use as GA4 Transaction ID</td></tr>
+        <tr><td><code>ecommerce.value</code></td><td>Order total</td></tr>
+        <tr><td><code>ecommerce.shipping</code></td><td>Courier charge</td></tr>
+        <tr><td><code>ecommerce.tax</code></td><td>Tax (often 0)</td></tr>
+        <tr><td><code>ecommerce.discount</code></td><td>Discount when present</td></tr>
+        <tr><td><code>ecommerce.payment_type</code></td><td>cod, sslcommerz, or split</td></tr>
+    </table>
+
+    <h3>Extra event: purchase_meta</h3>
+    <table>
+        <tr><th>Field</th><th>Description</th></tr>
+        <tr><td><code>transaction_id</code></td><td>Same as ecommerce</td></tr>
+        <tr><td><code>payment_type</code></td><td>Payment method</td></tr>
+        <tr><td><code>payment_processing_fee</code></td><td>Fee amount when present</td></tr>
+        <tr><td><code>gateway_tran_id</code></td><td>SSLCommerz tran id when present</td></tr>
+    </table>
+
+    <h2>5. Privacy (mandatory)</h2>
+    <p>Never map or send customer PII from this site into GA4/Meta browser tags:</p>
+    <ul>
+        <li>Name, phone, email, street/address</li>
+        <li>Billing location used as user identity</li>
+    </ul>
+    <p>Server-side Meta CAPI may send hashed email/phone for Event Match Quality only. That does not appear in dataLayer.</p>
+
+    <h2>6. Deduplication</h2>
+    <table>
+        <tr><th>Layer</th><th>Rule</th></tr>
+        <tr><td>Browser refresh on success</td><td>Site suppresses repeat purchase using transaction_id in localStorage (falls back to sessionStorage / memory)</td></tr>
+        <tr><td>GTM blocked or slow</td><td>A transaction is recorded as sent only after GTM calls eventCallback. If GTM never processed the event, the next visit to the success page retries</td></tr>
+        <tr><td>Meta Pixel in browser</td><td>Fired once per transaction, independent of GTM</td></tr>
+        <tr><td>GA4</td><td>Use transaction_id so retries do not duplicate revenue</td></tr>
+        <tr><td>Meta Pixel + CAPI</td><td>Same eventID / event_id = invoice transaction_id</td></tr>
+        <tr><td>GTM Meta Purchase tag</td><td>If site Pixel already fires Purchase, do not add another without the same eventID</td></tr>
+    </table>
+
+    <h2>7. Meta Pixel events (when Pixel ID is set on site)</h2>
+    <table>
+        <tr><th>Site moment</th><th>Meta event</th></tr>
+        <tr><td>First load / SPA navigate</td><td>PageView</td></tr>
+        <tr><td>Product/service detail / variant</td><td>ViewContent</td></tr>
+        <tr><td>Add to cart</td><td>AddToCart</td></tr>
+        <tr><td>Checkout start</td><td>InitiateCheckout</td></tr>
+        <tr><td>Payment method chosen</td><td>AddPaymentInfo</td></tr>
+        <tr><td>Order success</td><td>Purchase with eventID = transaction_id</td></tr>
+    </table>
+    <p>Server Conversion API sends Purchase once when COD is placed or SSL payment newly completes.</p>
+
+    <h2>8. Suggested GTM setup checklist</h2>
+    <ol>
+        <li>GA4 Configuration tag — All Pages + SPA page_view Custom Event trigger</li>
+        <li>GA4 Event tags for each ecommerce event (view_item, begin_checkout, purchase, etc.)</li>
+        <li>Prefer GA4 Ecommerce variable reading ecommerce from dataLayer</li>
+        <li>Purchase tag: Transaction ID ← ecommerce.transaction_id; Value ← ecommerce.value; Items ← ecommerce.items; Currency ← BDT</li>
+        <li>Optional custom parameter payment_type</li>
+        <li>Meta: either GTM tags or site Pixel + CAPI — document which you chose</li>
+        <li>Publish only after Preview QA passes</li>
+    </ol>
+
+    <h2>9. QA checklist (sign-off)</h2>
+    <ul>
+        <li>GTM container ID saved in Admin SEO and visible in Preview</li>
+        <li>First load of every public page (incl. login, register, 404) fires page_view_initial</li>
+        <li>SPA navigation fires page_view</li>
+        <li>Listing → view_item_list; card click → select_item</li>
+        <li>Detail → view_item; variant → select_item</li>
+        <li>Purchase Now → begin_checkout</li>
+        <li>Checkout: add_shipping_info, add_payment_info</li>
+        <li>COD success → one purchase with correct total / shipping / items</li>
+        <li>SSL success → one purchase only after payment success</li>
+        <li>Refresh success page → no second purchase</li>
+        <li>transaction_id matches invoice number</li>
+        <li>No name/email/phone/address in dataLayer</li>
+        <li>Meta Test Events shows Purchase with matching event_id (if CAPI enabled)</li>
+    </ul>
+
+    <h2>10. Known scope notes</h2>
+    <ul>
+        <li>Home page product strips may not fire view_item_list (dedicated listing pages do).</li>
+        <li>Purchase payloads are always built for completed/COD orders: items missing an id or title get fallback values, and an aggregate item is used if an order has no items (the server logs a warning).</li>
+        <li>Courses listing re-sends view_item_list (debounced) when the tag filter or sort order changes.</li>
+        <li>Ad blockers / privacy settings can still stop GTM from loading; the retry logic only recovers purchases on a later visit.</li>
+        <li>Refunds / admin order edits are not tracked as ecommerce refunds yet.</li>
+    </ul>
+
+    <h2>11. Ownership</h2>
+    <table>
+        <tr><th>Area</th><th>Owner</th></tr>
+        <tr><td>Site dataLayer / Pixel / CAPI code</td><td>Development</td></tr>
+        <tr><td>GTM container, GA4 property, Meta ads events</td><td>Digital marketing</td></tr>
+        <tr><td>Admin SEO ID/token values</td><td>Marketing + admin access</td></tr>
+    </table>
+    <p>Questions about missing events or wrong amounts → escalate to development with: URL, order/invoice ID, screenshot of dataLayer, and GTM Preview timeline.</p>
+</body>
+</html>
